@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>My study record</title>
+<style>
+  :root {
+    --bg: #f3f6f4;
+    --surface: #ffffff;
+    --ink: #17323a;
+    --muted: #566b6f;
+    --line: #c6d4d0;
+    --teal: #1f7a72;
+    --on-teal: #ffffff;
+    --marigold: #e9a912;
+    --on-marigold: #17323a;
+    --hl: #fbe39a;
+    --hl-ink: #17323a;
+    --arrow: #000000;
+    --danger: #a3341f;
+    --focus: #1f7a72;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1a1d;
+      --surface: #16262a;
+      --ink: #e6efec;
+      --muted: #9db3b0;
+      --line: #2c4247;
+      --teal: #4fc0b3;
+      --on-teal: #0f1a1d;
+      --marigold: #f2bd3a;
+      --hl: #5a4a14;
+      --hl-ink: #f6e7b4;
+      --arrow: #e6efec;
+      --danger: #f08a73;
+      --focus: #4fc0b3;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;          /* scroll only, no pinch or double-tap zoom */
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 640px; margin: 0 auto;
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 18px calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  h1, h2, h3 { font-family: Charter, "Iowan Old Style", Georgia, "Noto Serif", serif; line-height: 1.25; margin: 0; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+  h2 { font-size: 21px; font-weight: 700; }
+  h3 { font-size: 17px; font-weight: 700; }
+
+  .top { padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
+  .chip {
+    display: inline-block; margin: 10px 0 0; padding: 4px 12px;
+    background: var(--marigold); color: var(--on-marigold); font-weight: 700; border-radius: 4px;
+  }
+  .chip:empty { display: none; }
+
+  .record {
+    display: block; margin-top: 18px; padding: 13px 18px; text-align: center; text-decoration: none;
+    font-weight: 700; color: var(--on-teal); background: var(--teal); border-radius: 6px;
+  }
+  a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  section { margin-top: 36px; }
+  .hint { margin: 6px 0 22px; color: var(--muted); font-size: 14px; max-width: 52ch; }
+
+  /* ---------- revision ladder ---------- */
+  .ladder { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 28px 1fr; column-gap: 14px; }
+  .mark { position: relative; }
+  .mark::before {
+    content: ""; position: absolute; left: 6px; top: 6px; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--bg); border: 2px solid var(--line); z-index: 1;
+  }
+  .step.has .mark::before { background: var(--teal); border-color: var(--teal); }
+  .mark::after { content: ""; position: absolute; left: 13px; top: 22px; bottom: 0; width: 2px; background: var(--line); }
+  .step:last-of-type .mark::after { display: none; }
+  .gap { margin-left: 13px; width: 2px; background: var(--line); }
+  .stepbody { padding-bottom: 6px; min-width: 0; }
+  .stephead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .stephead .ago { font-family: Charter, "Iowan Old Style", Georgia, "Noto Serif", serif; font-weight: 700; font-size: 20px; }
+  .stephead .when { color: var(--muted); font-size: 14px; }
+
+  /* one card per recorded row */
+  .card {
+    margin-top: 12px; padding: 12px 14px; background: var(--surface);
+    border-left: 4px solid var(--marigold); border-radius: 0 6px 6px 0;
+  }
+  .card h3 { margin-bottom: 8px; overflow-wrap: anywhere; }
+  .chapter { margin: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+  .chapter mark {
+    background: var(--hl); color: var(--hl-ink); padding: 2px 8px; border-radius: 3px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .topics { margin: 8px 0 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .empty { margin: 6px 0 0; color: var(--muted); letter-spacing: 0.04em; }
+
+  /* ---------- custom day ---------- */
+  .picker { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 14px; color: var(--muted); }
+  .datebox { position: relative; display: block; }
+  .datebox::after {                      /* solid black triangle, set in from the right edge */
+    content: ""; position: absolute; right: 16px; top: 50%; margin-top: -3px; pointer-events: none;
+    border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid var(--arrow);
+  }
+  input[type="date"] {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; min-width: 190px; min-height: 46px; padding: 8px 40px 8px 12px;
+    font: inherit; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 6px;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {   /* hide the default icon, keep the whole box tappable */
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+  }
+  button {
+    min-height: 46px; padding: 8px 18px; font: inherit; font-weight: 600; cursor: pointer;
+    color: var(--on-teal); background: var(--teal); border: 2px solid var(--teal); border-radius: 6px;
+  }
+  button:disabled { opacity: 0.6; cursor: progress; }
+  .result { margin-top: 18px; }
+  .result .stephead { margin-bottom: 2px; }
+
+  /* ---------- states ---------- */
+  .state { margin-top: 28px; padding: 18px; background: var(--surface); border: 2px solid var(--line); border-radius: 6px; }
+  .state.error { border-color: var(--danger); }
+  .state strong { display: block; margin-bottom: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 id="title">My study record</h1>
+    <p class="chip" id="today"></p>
+  </header>
+
+  <a class="record" href="https://forms.gle/eERH7mNLXkD72hqw7" target="_blank" rel="noopener noreferrer">Record Today's Activities</a>
+
+  <div id="state" class="state" role="status">Loading your record...</div>
+
+  <main id="main" hidden>
+    <section aria-labelledby="ladder-h">
+      <h2 id="ladder-h">Your Study Records</h2>
+      <p class="hint">Spaced-repetition check-ins at 1, 2, 4, 7, 14, and 31 days ago.</p>
+      <ol class="ladder" id="ladder"></ol>
+    </section>
+
+    <section aria-labelledby="custom-h">
+      <h2 id="custom-h">Look up any day</h2>
+      <div class="picker">
+        <div class="field">
+          <label for="date">Date</label>
+          <span class="datebox"><input type="date" id="date"></span>
+        </div>
+        <button type="button" id="go">Show this day</button>
+      </div>
+      <div class="result" id="customOut" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Disable pinch, double-tap and keyboard zoom (scrolling still works).
+  var opt = { passive: false };
+  function stop(e) { e.preventDefault(); }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, stop, opt); });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, opt);
+  window.addEventListener('wheel', function (e) { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, opt);
+  window.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if ((e.ctrlKey || e.metaKey) && (k === '+' || k === '-' || k === '=' || k === '_' || k === '0')) e.preventDefault();
+  });
+
+  // Paste the Web app URL from Apps Script (Deploy > Manage deployments). It ends with /exec.
+  var API_URL = 'PASTE_WEB_APP_URL_HERE';
+  var EMPTY_TEXT = '----------------------';
+
+  var token = (new URLSearchParams(location.search).get('token') || '').trim();
+  var stateEl = document.getElementById('state');
+  var mainEl = document.getElementById('main');
+  var todayText = '';
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function showState(title, message, isError) {
+    stateEl.hidden = false;
+    stateEl.className = 'state' + (isError ? ' error' : '');
+    stateEl.textContent = '';
+    stateEl.appendChild(el('strong', '', title));
+    stateEl.appendChild(document.createTextNode(message));
+    mainEl.hidden = true;
+  }
+
+  var longFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  function utc(ymd) { return new Date(ymd + 'T00:00:00Z'); }
+  function daysBetween(fromYmd, toYmd) { return Math.round((utc(toYmd) - utc(fromYmd)) / 86400000); }
+  function plural(n) { return n + (n === 1 ? ' day ago' : ' days ago'); }
+
+  // Chapter: drop trailing dashes or spaces students type, e.g. "Introduction----".
+  function cleanLine(s) { return String(s || '').replace(/[\s\-\u2013\u2014_]+$/, '').trim(); }
+  // Topics: keep the student's own line breaks, only tidy the ends.
+  function cleanBlock(s) { return String(s || '').replace(/\r\n?/g, '\n').trim(); }
+
+  // One card per recorded row, in the order they were submitted.
+  function renderEntries(entries) {
+    var frag = document.createDocumentFragment();
+    if (!entries.length) {
+      frag.appendChild(el('p', 'empty', EMPTY_TEXT));
+      return frag;
+    }
+    entries.forEach(function (e) {
+      var card = el('div', 'card');
+      card.appendChild(el('h3', '', cleanLine(e.subject) || 'No subject'));
+      var chapter = cleanLine(e.chapter);
+      var topics = cleanBlock(e.topics);
+      if (chapter) {
+        var p = el('p', 'chapter');
+        p.appendChild(el('mark', '', chapter));
+        card.appendChild(p);
+      }
+      if (topics) card.appendChild(el('p', 'topics', topics));
+      frag.appendChild(card);
+    });
+    return frag;
+  }
+
+  function renderLadder(days) {
+    var ol = document.getElementById('ladder');
+    ol.textContent = '';
+    days.forEach(function (d, i) {
+      var li = el('li', 'step' + (d.entries.length ? ' has' : ''));
+      li.appendChild(el('div', 'mark'));
+      var body = el('div', 'stepbody');
+      var head = el('div', 'stephead');
+      head.appendChild(el('span', 'ago', plural(d.daysAgo)));
+      head.appendChild(el('span', 'when', longFmt.format(utc(d.date))));
+      body.appendChild(head);
+      body.appendChild(renderEntries(d.entries));
+      li.appendChild(body);
+      ol.appendChild(li);
+
+      var next = days[i + 1];
+      if (next) {
+        var gap = el('li', 'gap');
+        gap.setAttribute('aria-hidden', 'true');
+        gap.style.height = (14 + (next.daysAgo - d.daysAgo) * 5) + 'px';
+        ol.appendChild(gap);
+      }
+    });
+  }
+
+  function renderCustom(c) {
+    var out = document.getElementById('customOut');
+    out.textContent = '';
+    var head = el('div', 'stephead');
+    var diff = daysBetween(c.date, todayText);
+    head.appendChild(el('span', 'ago', longFmt.format(utc(c.date))));
+    if (diff === 0) head.appendChild(el('span', 'when', 'Today'));
+    else if (diff > 0) head.appendChild(el('span', 'when', plural(diff)));
+    out.appendChild(head);
+    out.appendChild(renderEntries(c.entries));
+  }
+
+  function request(date) {
+    var url = API_URL + '?token=' + encodeURIComponent(token) + (date ? '&date=' + encodeURIComponent(date) : '');
+    return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+
+  function fail(data) {
+    var code = data && data.error;
+    if (code === 'invalid_token') {
+      showState('This link does not work.', 'Open the link from your account email exactly as it was sent. If it still fails, ask your admin to resend it.', true);
+    } else {
+      showState('Could not load your record.', 'Check your internet connection and try again in a minute.', true);
+    }
+  }
+
+  function load() {
+    if (!token) {
+      showState('No access token in this link.', 'Open the link from your account email. It ends with ?token= followed by your code.', true);
+      return;
+    }
+    if (API_URL.indexOf('PASTE_') === 0) {
+      showState('Page not connected yet.', 'Set API_URL in index.html to the Apps Script Web app URL.', true);
+      return;
+    }
+    request().then(function (data) {
+      if (!data || !data.ok) { fail(data); return; }
+      todayText = data.today;
+      document.getElementById('title').textContent = data.student.name ? 'Hello, ' + data.student.name : 'My study record';
+      document.getElementById('today').textContent = 'Today is ' + longFmt.format(utc(data.today));
+      var input = document.getElementById('date');
+      input.max = data.today;
+      input.value = data.today;
+      renderLadder(data.days);
+      stateEl.hidden = true;
+      mainEl.hidden = false;
+    }).catch(function () { fail(null); });
+  }
+
+  document.getElementById('go').addEventListener('click', function () {
+    var input = document.getElementById('date');
+    var out = document.getElementById('customOut');
+    var btn = this;
+    if (!input.value) { out.textContent = 'Choose a date first.'; return; }
+    btn.disabled = true;
+    out.textContent = 'Loading...';
+    request(input.value).then(function (data) {
+      if (data && data.ok && data.custom) renderCustom(data.custom);
+      else out.textContent = data && data.error === 'bad_date' ? 'That date is not valid.' : 'Could not load that day. Try again.';
+    }).catch(function () {
+      out.textContent = 'Could not load that day. Check your connection and try again.';
+    }).then(function () { btn.disabled = false; });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
